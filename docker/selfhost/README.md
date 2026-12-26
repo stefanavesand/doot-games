@@ -21,7 +21,7 @@ docker run -d --name Doot-Games --restart unless-stopped \
 
 Open the configured URL on all devices. Check `/api/ready`, then open `/tv` on the display and scan the host QR. Test a new game with two phones. If using a proxy, point it at port 3000 inside the container (3100 on the host), allow WebSocket upgrades at `/relay`, and use the exact external URL, including HTTPS, for the web app. Use that URL instead of the Unraid IP shortcut in this case. Switching origins changes cookies and can invalidate stored absolute image URLs.
 
-For the Unraid GUI before publication, copy the supplied local XML template to `/boot/config/plugins/dockerMan/templates-user/my-Doot-Games.xml` after loading the archive. Select it in Docker → Add Container. Fill in **Doot URL** and verify the appdata mount before applying. The repository version of `doot-games.xml` instead points to the proposed GHCR package.
+For the Unraid GUI before publication, copy the supplied local XML template to `/boot/config/plugins/dockerMan/templates-user/my-Doot-Games.xml` after loading the archive. Select it in Docker → Add Container. Fill in **Doot URL** and verify the appdata mount before applying. The repository version of `doot-games.xml` instead points to the GHCR package.
 
 ## Settings
 
@@ -55,6 +55,6 @@ Keep the entire mount private. It contains the database, session secret, uploads
 
 ## GitHub and Community Applications
 
-Pushes to branches and PRs build and smoke-test the self-hosted image. Push and manual runs retain a downloadable Doot-Unraid-amd64 bundle for seven days. To publish from the default branch, run **Self-hosted image** with **publish** checked. GitHub supplies the registry token. The workflow tags the tested image with the commit SHA and latest. It does not deploy to Unraid. Make the GHCR package public and verify anonymous pulls before submission. The original upstream deployment job is restricted to its original repository.
+Pushes to branches and PRs build and smoke-test the self-hosted image. Push and manual runs retain a downloadable Doot-Unraid-amd64 bundle for seven days. In stefanavesand/doot-games, pushes to feat/tv-mode-selfhost and main automatically publish the tested image to `ghcr.io/stefanavesand/doot-games:latest`. To republish from the default branch, run **Self-hosted image** with **publish** checked. GitHub supplies the registry token. The workflow tags the tested image with the commit SHA and latest. It does not deploy to Unraid. Make the GHCR package public and verify anonymous pulls before submission. The original upstream deployment job is restricted to its original repository.
 
 For the public listing use a dedicated public templates repository, an OSI license, a real maintainer profile in root `ca_profile.xml`, and `templates/doot-games.xml`. Check the project and icon URLs, package visibility and support channel, test on Unraid, then run Validate and Scan and submit for review. [Unraid submission guide](https://ca.unraid.net/submit/help) · [XML reference](https://ca.unraid.net/submit/help/repository-xml) · [GHCR publishing](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)

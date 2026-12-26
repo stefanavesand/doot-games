@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Container version="2">
   <Name>Doot-Games</Name>
-  <Repository>ghcr.io/stefanavesand/doot-games-selfhost:latest</Repository>
+  <Repository>ghcr.io/stefanavesand/doot-games:latest</Repository>
   <Registry>https://ghcr.io</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>

@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Choose image name
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-selfhost" >> "$GITHUB_ENV"
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - name: Build for Unraid
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -63,7 +63,12 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Publish tested image
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: >-
+          github.repository == 'stefanavesand/doot-games' &&
+          ((github.event_name == 'push' &&
+            (github.ref == 'refs/heads/feat/tv-mode-selfhost' || github.ref == 'refs/heads/main')) ||
+           (github.event_name == 'workflow_dispatch' && inputs.publish &&
+            github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
