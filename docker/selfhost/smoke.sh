@@ -25,3 +25,15 @@ docker rm "$container" >/dev/null
 container=
 start -e DOOT_TV_NATIVE=0 -e CAST_APP_ID=ABC12345
 docker exec -i "$container" node --input-type=module - after < docker/selfhost/check.mjs
+
+# The existing tunnel may still target the host's default port on loopback.
+docker exec "$container" node -e "fetch('http://127.0.0.1:3100/api/ready').then(r => process.exit(r.ok ? 0 : 1))"
+docker exec "$container" cloudflared version
+
+# An invalid token must fail closed without appearing in logs.
+token=invalid-offline-test-token
+if logs=$(timeout 30 docker run --rm --network none --platform linux/amd64 \
+  -e PUBLIC_BASE_URL=https://games.example.org -e TUNNEL_TOKEN="$token" "$image" 2>&1); then
+  exit 1
+fi
+[[ "$logs" == *"cloudflared stopped unexpectedly"* && "$logs" != *"$token"* ]]

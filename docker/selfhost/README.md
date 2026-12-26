@@ -30,6 +30,7 @@ For the Unraid GUI before publication, copy the supplied local XML template to `
 | PUBLIC_BASE_URL | http://localhost:3000 | Set this to the actual origin. No path, query string or credentials. |
 | PUID / PGID | 99 / 100 | Non-root identity. Startup changes only the mount root owner. Existing contents must be writable by that identity. |
 | DOOT_TV_NATIVE | 1 | Set to 0 to disable the browser TV flow. |
+| TUNNEL_TOKEN | empty | Optional Cloudflare Tunnel token. Requires an HTTPS PUBLIC_BASE_URL. |
 | CAST_APP_ID | empty | Optional public Google Cast receiver ID. Register the HTTPS URL ending in `/tv?cast=1`. The prototype has separate pairing and requires Google services. |
 | CLASP_RELAY_URL | empty | Blank runs the internal relay. Override with a reachable ws or wss endpoint to use another relay. |
 | SESSION_PASSWORD | generated | A random secret persists in appdata. An override must be stable and at least 32 characters. |
@@ -38,7 +39,11 @@ For the Unraid GUI before publication, copy the supplied local XML template to `
 
 ## Optional Cloudflare Tunnel
 
-Use an existing restricted tunnel or the optional Compose profile. Configure access restrictions for the entire hostname including WebSockets **before** enabling the tunnel. Doot room codes are not an Internet access boundary. The bundled relay shares the app hostname and port. Set the tunnel origin to `http://doot:3000` for the Compose profile. For an existing separate connector use the Unraid host and mapped port. Do not start two connectors with conflicting routes.
+Configure access restrictions for the entire hostname including WebSockets **before** enabling the tunnel. Doot room codes are not an Internet access boundary. The bundled relay shares the app hostname and port. Leave CLASP_RELAY_URL empty. No separate relay hostname is needed.
+
+**Unraid** Use a dedicated tunnel and route the public hostname to `http://127.0.0.1:3000` (the legacy loopback port 3100 also works). Review all routes before moving an existing tunnel. Stop the previous connector first. Set PUBLIC_BASE_URL to the external HTTPS origin and add TUNNEL_TOKEN as a masked variable. Docker administrators can still read environment variables. Never paste the token into logs or issue reports. Check connectivity in Cloudflare or run `node -e "fetch('http://127.0.0.1:24983/ready').then(r=>console.log(r.status))"` inside the container. A 200 means connected. Container health checks local services only. An invalid token can stop the container. To revert, clear the token and restore the LAN URL.
+
+**Compose** The optional profile keeps the token in a separate container. Set the tunnel origin to `http://doot:3000` for the Compose profile. For an existing separate connector use the Unraid host and mapped port. Do not start two connectors with conflicting routes.
 
 ```sh
 export PUBLIC_BASE_URL=https://games.example.org

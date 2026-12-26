@@ -4,7 +4,7 @@
 	persist_config off
 }
 
-:3000 {
+(doot) {
 	@game {
 		path /relay
 		header Origin {$PUBLIC_BASE_URL}
@@ -25,4 +25,14 @@
 			header_up X-Forwarded-Proto {$DOOT_SCHEME}
 		}
 	}
+}
+
+:3000 {
+	import doot
+}
+
+# Support existing tunnels targeting the default Unraid host port.
+:3100 {
+	bind 127.0.0.1
+	import doot
 }
