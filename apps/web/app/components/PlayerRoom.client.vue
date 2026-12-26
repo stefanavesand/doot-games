@@ -76,7 +76,7 @@ onScopeDispose(() => {
         {{ room.connected.value ? 'live' : '…' }}
       </span>
     </template>
-    <component :is="PlayerView" v-if="plugin" :plugin="plugin" />
+    <component :is="PlayerView" v-if="plugin" :key="plugin.manifest.id" :plugin="plugin" />
     <div v-else-if="notFound" class="loading deadroom">
       <h2>Can't find room {{ code }}</h2>
       <p>Double-check the code with the host, or the room may have ended.</p>

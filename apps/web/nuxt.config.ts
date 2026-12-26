@@ -52,12 +52,14 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Creepster&family=Nosifer&family=Special+Elite&family=VT323&display=swap',
-        },
+        ...(process.env.DOOT_SELFHOST_BUILD === '1' ? [] : [
+          { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+          { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+          {
+            rel: 'stylesheet',
+            href: 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Creepster&family=Nosifer&family=Special+Elite&family=VT323&display=swap',
+          },
+        ]),
       ],
       // Inject the generated theme tokens server-side so there is no FOUC.
       style: [{ id: 'doot-theme-vars', innerHTML: allThemesCss() }],
@@ -66,6 +68,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
+      tvMode: process.env.DOOT_TV_RENDERER === '1' || process.env.DOOT_TV_NATIVE === '1',
+      tvNative: process.env.DOOT_TV_NATIVE === '1',
+      castAppId: process.env.CAST_APP_ID || '',
       relayUrl: process.env.CLASP_RELAY_URL || 'wss://relay.clasp.to',
       baseUrl: process.env.PUBLIC_BASE_URL || '',
       // Origin of the self-hosted GoatCounter instance (e.g. https://stats.doot.games).

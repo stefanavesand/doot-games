@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>Doot-Games</Name>
+  <Repository>ghcr.io/stefanavesand/doot-games-selfhost:latest</Repository>
+  <Registry>https://ghcr.io</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Project>https://github.com/stefanavesand/doot-games</Project>
+  <Overview>Community fork of Doot. Host multiplayer party games on your own network. Players join by phone. Includes a local relay, SQLite, image uploads and browser TV Mode. Set the full URL used by all devices. Use a trusted network. External tunnels and Google Cast are optional.</Overview>
+  <Category>GameServers:</Category>
+  <WebUI>http://[IP]:[PORT:3000]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/stefanavesand/doot-games/main/apps/web/public/favicon.svg</Icon>
+  <Config Name="WebUI port" Target="3000" Default="3100" Mode="tcp" Description="Use this host port in the URL unless using a reverse proxy." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Doot URL" Target="PUBLIC_BASE_URL" Default="" Description="Required. Example http://192.168.1.50:3100 or https://games.example.org. No path. Open this same address on every device." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Appdata" Target="/app/.data" Default="/mnt/user/appdata/doot" Mode="rw" Description="Private dedicated directory for SQLite, session key, backups, uploads and temporary files." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="TV Mode" Target="DOOT_TV_NATIVE" Default="1|0" Description="1 enables the browser TV display and phone remote. 0 disables them." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Google Cast app ID" Target="CAST_APP_ID" Default="" Description="Optional registered Web Receiver ID. Leave blank for no Cast integration." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="External CLASP relay" Target="CLASP_RELAY_URL" Default="" Description="Optional ws:// or wss:// URL. Blank runs the bundled relay on /relay." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="User ID" Target="PUID" Default="99" Description="Non-root appdata owner." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="Group ID" Target="PGID" Default="100" Description="Appdata group." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+</Container>

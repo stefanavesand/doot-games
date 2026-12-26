@@ -40,6 +40,12 @@ export default defineEventHandler((event) => {
   const method = event.method
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return
   const path = event.path || ''
+  // Screen polling runs every 1.5 seconds. Keep it separate from game writes.
+  if (path.startsWith('/api/tv') || path.startsWith('/api/screen')) {
+    const ip = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
+    if (limited(`TV:${ip}`, Date.now(), 300)) throw createError({ statusCode: 429 })
+    return
+  }
   const isEphemeral = path.startsWith('/api/rooms/') && path.includes('/blobs/')
   if (
     !path.startsWith('/api/games') &&

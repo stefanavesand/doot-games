@@ -165,6 +165,7 @@ async function remove() {
         </p>
         <div class="detail-actions">
           <NuxtLink :to="`/host/g/${game.id}`" class="btn btn-primary btn-lg">Host this game</NuxtLink>
+          <TvLaunch v-if="isOwner" :game-id="game.id" />
           <NuxtLink v-if="isOwner" :to="`/editor/g/${game.id}`" class="btn btn-ghost btn-lg">Edit this game</NuxtLink>
           <button v-if="isOwner" class="btn btn-ghost btn-lg" :disabled="cloning" @click="fork">
             {{ cloning ? 'Copying…' : 'Duplicate' }}

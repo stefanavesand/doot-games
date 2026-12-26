@@ -39,6 +39,7 @@ jobs:
       - run: pnpm -r typecheck
 
   build:
+    if: github.repository == 'virgilvox/doot-games'
     needs: check
     runs-on: ubuntu-latest
     permissions:

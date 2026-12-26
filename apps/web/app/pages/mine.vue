@@ -12,6 +12,11 @@ interface SavedGameSummary {
   coverImage: string | null
   createdAt: number
 }
+const route = useRoute()
+const tvCode = computed(() => {
+  const value = route.query.tv
+  return typeof value === 'string' && /^[A-F0-9]{10}$/.test(value) ? value : ''
+})
 const session = authClient.useSession()
 const loggedIn = computed(() => !!session.value?.data?.user)
 // Owner-scoped: returns the caller's games at any visibility (401 -> [] when anon).
@@ -65,11 +70,13 @@ async function setVisibility(g: SavedGameSummary, e: Event) {
           <NuxtLink to="/create" class="btn btn-primary btn-sm">+ New game</NuxtLink>
         </div>
 
-        <div v-if="!loggedIn" class="empty">
-          <p><NuxtLink to="/login" class="explore-link">Log in</NuxtLink> to save games and find them here. Hosting and playing never need an account.</p>
+        <p v-if="session.isPending" role="status">Checking your session…</p>
+        <div v-else-if="!loggedIn" class="empty">
+          <p><NuxtLink :to="tvCode ? { path: '/login', query: { redirect: '/mine?tv=' + tvCode } } : '/login'" class="explore-link">Log in</NuxtLink> to save games and find them here. Hosting and playing never need an account.</p>
         </div>
 
         <template v-else>
+          <p v-if="tvCode">Choose a game, then select Send to TV.</p>
           <div class="chips">
             <button v-for="f in filters" :key="f" class="chip" :class="{ on: filter === f }" @click="filter = f">
               {{ f === 'all' ? 'All' : visLabel[f] }} <span class="n mono">{{ counts[f] }}</span>
@@ -81,7 +88,7 @@ async function setVisibility(g: SavedGameSummary, e: Event) {
                  full-bleed link to /g/<id>, so the inline visibility <select> can sit
                  ABOVE it without nesting an interactive control inside an anchor. -->
             <div v-for="g in filtered" :key="g.id" class="card card-link">
-              <NuxtLink :to="`/g/${g.id}`" class="card-stretch" :aria-label="`Manage ${g.title}`" />
+              <NuxtLink :to="{ path: `/g/${g.id}`, query: tvCode ? { tv: tvCode } : {} }" class="card-stretch" :aria-label="`Manage ${g.title}`" />
               <GameCover :title="g.title" :type="g.pluginId" :image="g.coverImage" />
               <div class="card-body">
                 <div class="card-title">{{ g.title }}</div>

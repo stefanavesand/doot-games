@@ -1,0 +1,30 @@
+services:
+  doot:
+    image: ${DOOT_IMAGE:-doot-selfhost:local}
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - "${DOOT_PORT:-3100}:3000"
+    volumes:
+      - "${DOOT_DATA:-doot-data}:/app/.data"
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set the URL used by all phones and the TV}
+      PUID: ${PUID:-99}
+      PGID: ${PGID:-100}
+      DOOT_TV_NATIVE: ${DOOT_TV_NATIVE:-1}
+      CAST_APP_ID: ${CAST_APP_ID:-}
+      CLASP_RELAY_URL: ${CLASP_RELAY_URL:-}
+  tunnel:
+    profiles: [cloudflare]
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel
+    secrets: [tunnel]
+    depends_on:
+      doot:
+        condition: service_healthy
+volumes:
+  doot-data:
+secrets:
+  tunnel:
+    file: ${DOOT_TUNNEL_TOKEN_FILE:-./.credentials/tunnel-token}

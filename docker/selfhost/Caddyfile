@@ -1,0 +1,28 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:3000 {
+	@game {
+		path /relay
+		header Origin {$PUBLIC_BASE_URL}
+		header Upgrade websocket
+	}
+	handle @game {
+		rewrite * /
+		reverse_proxy 127.0.0.1:7330 {
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	handle /relay {
+		respond 403
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3001 {
+			header_up X-Forwarded-Proto {$DOOT_SCHEME}
+		}
+	}
+}

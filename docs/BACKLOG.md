@@ -89,6 +89,7 @@ each group; `[size]` is a rough effort hint.
   host lobby interaction. Verified for guess / quiz-or-die / circuit-cypher (`scripts/driver-start-smoke.mjs`).
 
 ## Content decks & bindings (`[large]`, in progress)
+- [PT-001 — Deck owners cannot delete a saved deck](PLAYTEST-BACKLOG.md#pt-001--deck-owners-cannot-delete-a-saved-deck)
 - [~] **MVP SHIPPED (2026-06-03):** slices a/b/c/d are live — sdk types + a pure `resolveComposition`
   (mode-1 field bindings w/ same-row correlation, `draw: N`, mode-2 typed pools); persistence
   (`config.decks` + round `draw`/`bindings`/`pool`) + host expansion + binding-aware `redactDecks`
@@ -121,6 +122,7 @@ each group; `[size]` is a rough effort hint.
   [`docs/content-decks-plan.md`](./content-decks-plan.md).
 
 ## E. Roadmap
+- [PT-003 — TV Mode](tv-mode.md) [large] — Pair once and run any game from a phone. See the [playtest backlog](PLAYTEST-BACKLOG.md#pt-003--run-a-whole-game-night-from-a-phone-with-tv-mode).
 - [ ] **E16. Robustness** (`docs/flagship-games.md` §6) - partially wired:
   - [x] a host **"turn off round timers"** toggle (nulls every round timer) and an
     **"advance as soon as everyone has answered"** toggle (auto-locks the round when

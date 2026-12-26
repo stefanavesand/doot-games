@@ -4,9 +4,11 @@
  * store via the presigned URL; the app only signs. Configured by env:
  *   SPACES_ENDPOINT, SPACES_REGION, SPACES_BUCKET, SPACES_KEY, SPACES_SECRET,
  *   SPACES_PUBLIC_URL (optional; defaults to <endpoint>/<bucket>).
- * With none set, uploads are simply disabled and the editor falls back to URL.
+ * DOOT_STORAGE=local uses the private data mount instead. With neither backend
+ * configured, uploads are disabled and the editor falls back to URLs.
  */
 import { createHash } from 'node:crypto'
+import { localFilesEnabled, localImageUrl, localUpload, saveLocalFile, readLocalFile } from './local-files'
 import { AwsClient } from 'aws4fetch'
 
 interface StorageConfig {
@@ -19,6 +21,7 @@ interface StorageConfig {
 }
 
 function readConfig(): StorageConfig | null {
+  if (localFilesEnabled()) return null
   const endpoint = process.env.SPACES_ENDPOINT?.replace(/\/$/, '')
   const bucket = process.env.SPACES_BUCKET
   const accessKey = process.env.SPACES_KEY
@@ -29,7 +32,7 @@ function readConfig(): StorageConfig | null {
 }
 
 export function isStorageConfigured(): boolean {
-  return readConfig() !== null
+  return localFilesEnabled() || readConfig() !== null
 }
 
 const EXT: Record<string, string> = {
@@ -78,6 +81,7 @@ export async function presignUpload(
   contentType: string,
   size: number,
 ): Promise<PresignedUpload> {
+  if (localFilesEnabled()) return localUpload(objectKey, contentType, size)
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Uploads are not configured.' })
   const url = new URL(`${cfg.endpoint}/${cfg.bucket}/${objectKey}`)
@@ -99,6 +103,10 @@ export async function presignUpload(
  * URL. Browsers use {@link presignUpload} instead so bytes never pass through us.
  */
 export async function uploadObject(objectKey: string, contentType: string, body: Uint8Array): Promise<string> {
+  if (localFilesEnabled()) {
+    await saveLocalFile(objectKey, body)
+    return localImageUrl(objectKey)
+  }
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Uploads are not configured.' })
   const objectUrl = `${cfg.endpoint}/${cfg.bucket}/${objectKey}`
@@ -119,6 +127,7 @@ export async function uploadObject(objectKey: string, contentType: string, body:
  * `scripts/restore-db.mjs`). Throws if storage isn't configured.
  */
 export async function uploadPrivateObject(objectKey: string, contentType: string, body: Uint8Array): Promise<void> {
+  if (localFilesEnabled()) return saveLocalFile(objectKey, body)
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Storage is not configured.' })
   const objectUrl = `${cfg.endpoint}/${cfg.bucket}/${objectKey}`
@@ -179,6 +188,7 @@ export function ephemeralObjectKey(roomCode: string, id: string): string {
  * upload.
  */
 export async function putEphemeralObject(objectKey: string, contentType: string, body: Uint8Array): Promise<void> {
+  if (localFilesEnabled()) return saveLocalFile(objectKey, body)
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Ephemeral storage is not configured.' })
   const res = await awsClient(cfg).fetch(`${cfg.endpoint}/${cfg.bucket}/${objectKey}`, {
@@ -191,6 +201,7 @@ export async function putEphemeralObject(objectKey: string, contentType: string,
 
 /** Read an ephemeral blob back via a signed GET (the object is private). Null on 404. */
 export async function getEphemeralObject(objectKey: string): Promise<{ body: Uint8Array; contentType: string } | null> {
+  if (localFilesEnabled()) return readLocalFile(objectKey)
   const cfg = readConfig()
   if (!cfg) return null
   const res = await awsClient(cfg).fetch(`${cfg.endpoint}/${cfg.bucket}/${objectKey}`, { method: 'GET' })

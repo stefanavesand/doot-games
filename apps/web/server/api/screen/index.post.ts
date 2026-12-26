@@ -1,0 +1,151 @@
+import { gameCatalog, supportsSharedLobby } from '@doot-games/games/catalog'
+import {
+  availableAction,
+  reportControl,
+  requestAction,
+  nativeShow,
+  tvScreens,
+  tvSecret,
+} from '../../utils/tv-screens'
+import { renderTvGame } from '../../utils/tv-renderer'
+
+export default defineEventHandler(async (event) => {
+  const { tvMode, tvNative } = useRuntimeConfig(event).public
+  if (!tvMode) throw createError({ statusCode: 404 })
+  setHeader(event, 'Cache-Control', 'private, no-store')
+  if (
+    getHeader(event, 'x-doot-tv') !== '1' ||
+    (process.env.PUBLIC_BASE_URL &&
+      getHeader(event, 'origin') !== new URL(process.env.PUBLIC_BASE_URL).origin)
+  ) {
+    throw createError({ statusCode: 403 })
+  }
+  const cookie = (key: string, value: string) =>
+    setCookie(event, key, value, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      secure: process.env.PUBLIC_BASE_URL?.startsWith('https:'),
+      maxAge: key === 'doot-tv' ? 31536000 : 43200,
+    })
+  const body = await readBody(event)
+  const action = body?.action
+  if (action === 'display') {
+    const displayCookie = getCookie(event, 'doot-tv')
+    // Some TV WebViews omit cookies on fetch. Only mint a separate, read-only
+    // grant after a cookie round trip failed. Never expose the HttpOnly value.
+    const fallback = !displayCookie && body.retry === true
+    let id =
+      displayCookie ||
+      (fallback && typeof body.displayKey === 'string' ? body.displayKey : undefined)
+    if (!id || !tvScreens.lookup(id)) {
+      id = tvSecret()
+      if (!fallback) cookie('doot-tv', id)
+    }
+    const screen = tvScreens.open(id)
+    if (!screen) throw createError({ statusCode: 429 })
+    return {
+      displayKey: fallback ? id : undefined,
+      code: screen.code,
+      paired: !!screen.owner,
+      command:
+        screen.show && body.run === screen.show.id ? reportControl(screen.show, body) : undefined,
+      native: tvNative,
+      launch: body.retry === true ? screen.show?.take?.() : undefined,
+      run: screen.show?.id,
+      failed: screen.show?.failed,
+    }
+  }
+  const user = await requireUser(event)
+  const token = getCookie(event, 'doot-remote') || ''
+  const current = tvScreens.control(token, user.id)
+  if (action === 'claim') {
+    const claimed = typeof body.code === 'string' && tvScreens.claim(body.code, user.id)
+    if (!claimed || !claimed.controller) throw createError({ statusCode: 409 })
+    if (current) tvScreens.disconnect(current)
+    cookie('doot-remote', claimed.controller)
+    return { paired: true }
+  }
+  if (!current) throw createError({ statusCode: 410 })
+  function snapshot() {
+    return {
+      paired: true,
+      native: tvNative,
+      run: current?.show?.id,
+      room: current?.show?.room,
+      title: current?.show?.title,
+      pluginId: current?.show?.pluginId,
+      progress: current?.show?.progress,
+      interrupted:
+        !!current?.show?.take &&
+        !!current.show.lastReport &&
+        Date.now() - current.show.lastReport > 5000,
+      primary: current?.show && availableAction(current.show),
+      revision: current?.show?.sequence,
+      requirement: current?.show?.requirement,
+      upload: !!current?.show?.upload,
+      failed: current?.show?.failed,
+    }
+  }
+  if (action === 'status') return snapshot()
+  if (action === 'disconnect') {
+    tvScreens.disconnect(current)
+    deleteCookie(event, 'doot-remote', { path: '/' })
+    return { paired: false }
+  }
+  if (body.run !== current.show?.id) throw createError({ statusCode: 409 })
+  tvScreens.control(token, user.id, true)
+  cookie('doot-remote', token)
+  if (action === 'input' && current.show?.take) {
+    if (!requestAction(current.show, body.revision)) throw createError({ statusCode: 409 })
+    return snapshot()
+  }
+  if (action === 'input' && current.show?.input) {
+    await current.show.input(body)
+    return snapshot()
+  }
+  if (action === 'stop') {
+    current.show?.close()
+    current.show = undefined
+    return { paired: true }
+  }
+  const previous = current.show
+  const switching = action === 'switch' && tvNative && previous?.take && previous.room
+  if (!switching && (action !== 'launch' || previous)) throw createError({ statusCode: 400 })
+  let title: string | undefined
+  let launch: { pluginId: string; themeId?: string; config?: unknown }
+  if (typeof body.gameId === 'string') {
+    const game = await getGame(body.gameId, user.id)
+    if (!game || game.ownerId !== user.id) throw createError({ statusCode: 404 })
+    title = game.title
+    launch = {
+      pluginId: game.pluginId,
+      themeId: game.themeId,
+      config: await resolveDeckRefs(game.config, user.id),
+    }
+  } else {
+    if (!gameCatalog.some((g) => g.id === body.pluginId)) throw createError({ statusCode: 400 })
+    launch = { pluginId: body.pluginId }
+  }
+  if (current.show !== previous || tvScreens.control(token, user.id) !== current)
+    throw createError({ statusCode: 409 })
+  if (
+    switching &&
+    (!supportsSharedLobby(launch.pluginId) ||
+      !previous?.lastReport ||
+      Date.now() - previous.lastReport > 5000)
+  )
+    throw createError({ statusCode: 409 })
+  const show = tvNative
+    ? nativeShow({ ...launch, previousRun: previous?.id })
+    : renderTvGame({ ...launch, drive: false })
+  show.pluginId = launch.pluginId
+  show.title = title ?? gameCatalog.find(g => g.id === launch.pluginId)?.name
+  // Keep the host's player iframe mounted until the new lobby reports back.
+  if (switching) show.room = previous?.room
+  if (!tvScreens.play(current, show)) {
+    show.close()
+    throw createError({ statusCode: 429 })
+  }
+  return snapshot()
+})
