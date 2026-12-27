@@ -18,7 +18,7 @@ useHead({
   }],
 })
 const castMode = useRoute().query.cast === '1' && !!useRuntimeConfig().public.castAppId
-const persistent = useRuntimeConfig().public.tvMode && !castMode
+const persistent = useRuntimeConfig().public.tvMode && (!castMode || useRuntimeConfig().public.tvNative)
 const code = ref('')
 const baseUrl = useRuntimeConfig().public.baseUrl || useRequestURL().origin
 const error = ref('')
@@ -78,7 +78,7 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <TvScreen v-if="persistent" />
+  <TvScreen v-if="persistent" :cast-mode="castMode" />
   <HostRoom v-else-if="game" :plugin-id="game.pluginId" :config="game.config" :theme-id="game.themeId" :tv-drive="game.drive" />
   <main v-else class="tv">
     <DootLogo :size="72" />

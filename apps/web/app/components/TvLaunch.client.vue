@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { screenRequest } from '../utils/screen'
 import { prepareCast } from '../utils/tv-cast'
 
 const props = defineProps<{ gameId: string }>()
 const appId = useRuntimeConfig().public.castAppId
+const native = useRuntimeConfig().public.tvNative
 const tvMode = useRuntimeConfig().public.tvMode
 const enabled = tvMode || import.meta.dev || !!appId
 const tv = useRoute().query.tv
@@ -28,6 +30,16 @@ async function launch(useCast: boolean) {
   try {
     const key = useCast ? await cast.value?.() : code.value.toUpperCase().replace(/\s/g, '')
     if (!key) throw new Error('No code')
+    if (useCast && native && tvMode) {
+      await screenRequest('claim', { code: key })
+      try {
+        await screenRequest('launch', { gameId: props.gameId })
+      } catch {
+        status.value = 'Connected. Open TV remote to choose a game.'
+        return
+      }
+      return await navigateTo('/remote')
+    }
     await $fetch('/api/tv', {
       method: 'POST',
       headers: { 'x-doot-tv': '1' },
@@ -44,11 +56,18 @@ async function launch(useCast: boolean) {
 </script>
 
 <template>
-  <details v-if="enabled" class="launch" :open="scanned">
+  <template v-if="tvMode && native">
+    <NuxtLink to="/remote" class="btn btn-ghost">TV remote</NuxtLink>
+    <button v-if="cast" class="btn btn-primary" type="button" :disabled="busy" @click="launch(true)">
+      {{ busy ? 'Connecting…' : 'Cast to TV' }}
+    </button>
+    <span v-if="status" role="status">{{ status }}</span>
+  </template>
+  <details v-else-if="enabled" class="launch" :open="scanned">
     <summary class="btn btn-ghost">Play on TV</summary>
     <form @submit.prevent="launch(false)">
       <NuxtLink v-if="tvMode" to="/remote" class="btn btn-primary">TV remote</NuxtLink>
-      <label v-if="!tvMode || cast"><input v-model="drive" type="checkbox" /> Let the first player control supported rounds</label>
+      <label v-if="!tvMode || (cast && !native)"><input v-model="drive" type="checkbox" /> Let the first player control supported rounds</label>
       <button v-if="cast && !scanned" class="btn btn-primary" type="button" :disabled="busy" @click="launch(true)">Cast to TV</button>
       <label v-if="!tvMode"><template v-if="scanned">TV pairing code</template>
         <template v-else>Open <a href="/tv" target="_blank" rel="noopener">/tv</a> on your screen and enter its pairing code</template>

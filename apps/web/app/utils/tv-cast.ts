@@ -63,7 +63,7 @@ export async function receiveCast(code: () => string) {
 }
 
 let senderReady: Promise<void> | undefined
-export async function prepareCast(appId: string) {
+export async function prepareCast(appId: string | number) {
   const win = window as CastWindow
   if (!win.cast?.framework?.CastContext) {
     senderReady ??= new Promise<void>((resolve, reject) => {
@@ -77,7 +77,7 @@ export async function prepareCast(appId: string) {
   const context = win.cast?.framework?.CastContext?.getInstance()
   if (!context || !win.chrome?.cast) throw new Error('Cast sender unavailable')
   context.setOptions({
-    receiverApplicationId: appId,
+    receiverApplicationId: String(appId),
     autoJoinPolicy: win.chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
   })
   return async () => {

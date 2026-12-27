@@ -12,6 +12,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 
 const props = defineProps<{ room: string; name: string }>()
 const runtime = useRuntimeConfig()
+const standalone = runtime.public.tvNative && window.self === window.top
 
 const relay = createClaspRelay(runtime.public.relayUrl as string, { name: `doot-player:${props.name}` }, { assets: createEphemeralAssets(props.room) })
 const room = useDootRoom({ relay, room: props.room, role: 'player', name: props.name, nameFilter: playerNameFilter })
@@ -62,6 +63,7 @@ onScopeDispose(() => {
 <template>
   <PhoneShell>
     <template #banner>
+      <TvPlayerControl v-if="standalone" :room="code" />
       <div v-if="room.reconnecting.value" class="banner recon">
         Reconnecting… your answers are safe.
       </div>

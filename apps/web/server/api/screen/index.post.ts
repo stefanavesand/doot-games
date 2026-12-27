@@ -57,6 +57,17 @@ export default defineEventHandler(async (event) => {
     }
   }
   const user = await requireUser(event)
+  if (action === 'player-status' || action === 'player-input') {
+    const screen = tvScreens.ownedRoom(user.id, body.room)
+    const show = screen?.show
+    if (!screen || !show) return { paired: false }
+    if (action === 'player-input') {
+      if (body.run !== show.id || !requestAction(show, body.revision))
+        throw createError({ statusCode: 409 })
+      if (screen.controller) tvScreens.control(screen.controller, user.id, true)
+    }
+    return { paired: true, run: show.id, revision: show.sequence, primary: availableAction(show) }
+  }
   const token = getCookie(event, 'doot-remote') || ''
   const current = tvScreens.control(token, user.id)
   if (action === 'claim') {
@@ -140,7 +151,7 @@ export default defineEventHandler(async (event) => {
     ? nativeShow({ ...launch, previousRun: previous?.id })
     : renderTvGame({ ...launch, drive: false })
   show.pluginId = launch.pluginId
-  show.title = title ?? gameCatalog.find(g => g.id === launch.pluginId)?.name
+  show.title = title ?? gameCatalog.find((g) => g.id === launch.pluginId)?.name
   // Keep the host's player iframe mounted until the new lobby reports back.
   if (switching) show.room = previous?.room
   if (!tvScreens.play(current, show)) {

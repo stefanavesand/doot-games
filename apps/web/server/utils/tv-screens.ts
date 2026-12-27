@@ -147,6 +147,16 @@ export function createScreens(limit = 256) {
         return screen
       }
     },
+    // A second signed-in device can advance its owner's native game. A public
+    // room code alone never grants control or access to the launch payload.
+    ownedRoom(owner: string, room: unknown) {
+      sweep()
+      if (!owner || typeof room !== 'string' || !/^[A-Z0-9]{4}$/.test(room)) return
+      const matches = [...screens.values()].filter(
+        (screen) => screen.owner === owner && screen.show?.take && screen.show.room === room,
+      )
+      return matches.length === 1 ? matches[0] : undefined
+    },
     control(token: string, owner: string, active = false) {
       sweep()
       if (!token || !owner) return

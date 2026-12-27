@@ -33,7 +33,10 @@ it('exchanges only the current screen code over the Cast namespace', async () =>
   })
   let code = '0000000000'
   const stop = await receiveCast(() => code)
-  const request = await prepareCast('ABC12345')
+  const request = await prepareCast(12345678)
+  expect(sender.setOptions).toHaveBeenCalledWith(
+    expect.objectContaining({ receiverApplicationId: '12345678' }),
+  )
   const result = request()
   await Promise.resolve()
   expect(session.sendMessage).toHaveBeenCalledWith(ns, { type: 'pair' })

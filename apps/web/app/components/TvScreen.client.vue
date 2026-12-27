@@ -3,6 +3,10 @@ import type { HostControl } from '@doot-games/games'
 import { DootLogo, QrCode } from '@doot-games/ui'
 import { screenRequest, type ScreenState } from '../utils/screen'
 
+import { receiveCast } from '../utils/tv-cast'
+
+const props = defineProps<{ castMode?: boolean }>()
+let stopCast: (() => void) | undefined
 const origin = useRuntimeConfig().public.baseUrl || location.origin
 const state = ref<ScreenState>()
 const game = shallowRef<ScreenState['launch']>()
@@ -50,6 +54,10 @@ async function sync() {
     }
     state.value = result
     offline.value = false
+    if (props.castMode && !stopCast) {
+      stopCast = await receiveCast(() => state.value?.code || '')
+      if (disposed) stopCast()
+    }
   } catch {
     offline.value = true
   }
@@ -60,7 +68,7 @@ onMounted(async () => {
   if (!displayKey) await screenRequest('display').catch(() => {})
   if (!disposed) void sync()
 })
-onScopeDispose(() => { disposed = true; clearTimeout(timer) })
+onScopeDispose(() => { disposed = true; clearTimeout(timer); stopCast?.() })
 </script>
 <template>
   <TvEvening v-if="game && state?.run" :key="evening" :run="state.run" :game="game" :on-control="onControl" />

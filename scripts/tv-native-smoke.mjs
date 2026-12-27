@@ -23,6 +23,13 @@ try {
     if (route.request().postDataJSON().action !== 'take') return route.continue()
     return route.fulfill({ json: { pluginId, drive: false } })
   })
+  await tv.route('**/api/screen', (route) => {
+    const body = route.request().postDataJSON()
+    if (body.action !== 'display' || !body.retry) return route.continue()
+    return route.fulfill({
+      json: { native: true, paired: true, run: pluginId, launch: body.run ? undefined : { pluginId } },
+    })
+  })
   const url = new URL('/tv?cast=1', process.env.BASE_URL || 'http://127.0.0.1:3100')
   tv.setDefaultTimeout(15000)
   for (const [id, title] of [

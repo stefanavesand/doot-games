@@ -13,6 +13,19 @@ function required<T>(value: T | undefined): T {
 }
 
 describe('TV screen sessions', () => {
+  it('only offers player controls for a unique room owned by the signed-in host', () => {
+    const sessions = createScreens()
+    for (const id of ['one', 'two']) {
+      const screen = required(sessions.open(id))
+      sessions.claim(required(screen.code), 'host')
+      const show = nativeShow({ pluginId: 'guess' })
+      sessions.play(screen, show)
+      reportControl(show, { room: 'ABCD', revision: 1, label: 'Start game' })
+      expect(sessions.ownedRoom('guest', 'ABCD')).toBeUndefined()
+      expect(sessions.ownedRoom('host', undefined)).toBeUndefined()
+      expect(sessions.ownedRoom('host', 'ABCD')).toBe(id === 'one' ? screen : undefined)
+    }
+  })
   it('rejects duplicate taps, stale phases and requests after the TV goes offline', () => {
     vi.useFakeTimers()
     try {
